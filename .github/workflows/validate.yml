@@ -13,9 +13,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-      - run: npm test
-      - run: npm run validate
+      - name: Unit tests
+        run: node --test scripts/lib/*.test.mjs
+      - name: Validate manifests and skills
+        run: node scripts/validate-plugin.mjs
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code@2.1.284
       - name: Validate the Claude plugin

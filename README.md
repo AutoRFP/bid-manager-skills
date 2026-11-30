@@ -100,9 +100,9 @@ Do not enable this plugin’s bundled AutoRFP MCP and the separate AutoRFP direc
 Listing uses the universal Plugins Directory shared by ChatGPT and Codex: build a ZIP, upload it in the OpenAI dashboard, connect and scan the MCP server, then submit for review. This GitHub repo is the source of truth; it is not submitted by URL alone.
 
 ```bash
-npm test
-npm run validate
-npm run package:openai
+node --test scripts/lib/*.test.mjs
+node scripts/validate-plugin.mjs
+node scripts/package-openai-plugin.mjs
 ```
 
 See [docs/openai-submission-checklist.md](docs/openai-submission-checklist.md) for duplicate-MCP notes, domain verification, demo credentials, and release gates. MCP tool metadata and OAuth demo accounts are maintained on the production server ([AutoRFP/mcp](https://github.com/AutoRFP/mcp)).
@@ -112,46 +112,28 @@ See [docs/openai-submission-checklist.md](docs/openai-submission-checklist.md) f
 The public GitHub repo is the submission artifact. Validate, then a human with directory access submits the repo URL.
 
 ```bash
-npm test
-npm run validate
+node --test scripts/lib/*.test.mjs
+node scripts/validate-plugin.mjs
 claude plugin validate .
 ```
+
+The repo scripts need only Node 22 or later: there is no `package.json`, lockfile, or `npm install` step. The directory rejects plugins that ship npm manifests, and `scripts/validate-plugin.mjs` fails if one comes back.
 
 Submit one of these while signed in as an owner, admin, or a Console role that can manage the directory:
 
 - https://platform.claude.com/plugins/submit
 - https://claude.ai/admin-settings/directory/submissions/plugins/new
 
-The claude.ai form needs a Team or Enterprise organization. Console is the path for an individual author. After approval, new commits on this repo are picked up without another form. Bump `version` in `.claude-plugin/plugin.json`, root `plugin.json`, and both marketplace entries when you want a named release.
+The claude.ai form needs a Team or Enterprise organization. Console is the path for an individual author. After approval, new commits on this repo are picked up without another form. Bump `version` in `.claude-plugin/plugin.json`, root `plugin.json`, and all three marketplace entries (`.claude-plugin`, `.github/plugin`, `.agents/plugins`) when you want a named release.
 
 Listing metadata lives in `.claude-plugin/plugin.json`: `displayName`, `homepage` at `https://autorfp.ai/skills/`, `documentationUrl` for the [MCP setup article](https://learn.autorfp.ai/en/articles/15029444-how-to-connect-to-ai-assistants-mcp-server), `privacyPolicyUrl` at `https://autorfp.ai/legal/privacy`, `termsOfServiceUrl` at `https://autorfp.ai/legal/msa`, and `.claude-plugin/icon.svg`. OpenAI listing URLs and review test cases live under `extensions.com.openai` in root `plugin.json`.
 
-Some directory policy holds are expected and need a reviewer note, not a repo change:
+The bundled MCP uses per-user OAuth (`tags:read`, `projects:read`, `content:read`). The repo holds no API keys, tokens, or secrets, and the plugin reads nothing from the installer's machine.
 
-- **Lockfile.** `package.json` and `package-lock.json` exist so CI can install `yaml` for the marketing-site sync. Enabling the plugin does not launch an npm server. The directory hold `LOCKFILE_AUTO_INSTALL` is for a reviewer to clear.
-- **Credential.** The only credential string in the repo is `MARKETING_SITE_READ_TOKEN` in `.github/workflows/sync-marketing-skills.yml`. That GitHub Actions secret clones the marketing site during sync. It is not read when the plugin is installed, and it is not sent to `https://api.app.autorfp.ai/mcp`. The MCP uses per-user OAuth (`tags:read`, `projects:read`, `content:read`), which matches the [directory policy](https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy) for a remote server.
+One directory hold may need a reviewer note rather than a repo change:
+
 - **Name.** `bid-manager-skills` is a fuzzy match for the unrelated directory connector `all-manager` and publisher `AllManager`. It is not that product. Keep the plugin id. The listing title stays **Bid Manager Skills**.
-
-## Sync from the marketing site
-
-Published skills come from `ConquestCapital/site` `frontend/src/data/skill-packages`, using the same CMS rules as autorfp.ai/skills. Drafts, coming-soon packs, and the MCP-plugin denylist are skipped. `win-theme-generator` and `conversational-intelligence-analyzer` are copied from `ConquestCapital/bid-manager-rfp-skills` until the marketing site publishes them.
-
-```bash
-npm install
-npm test
-npm run sync
-```
-
-`npm run sync` needs `gh` auth that can read `ConquestCapital/site`.
-
-A fortnightly GitHub Action (`.github/workflows/sync-marketing-skills.yml`) opens a pull request when those sources change. It needs a repository secret `MARKETING_SITE_READ_TOKEN` with read access to `ConquestCapital/site` and `ConquestCapital/bid-manager-rfp-skills`. Set it with:
-
-```bash
-gh secret set MARKETING_SITE_READ_TOKEN --repo AutoRFP/bid-manager-skills
-```
-
-The cloud-agent prompt for the same job is `docs/fortnightly-sync.md`.
 
 ## License
 
-Plugin code is Apache-2.0. Imported skill folders keep their own `LICENSE.txt` when the marketing package has one.
+Plugin code is Apache-2.0. Skill folders that include their own `LICENSE.txt` keep those terms.

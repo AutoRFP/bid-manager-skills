@@ -5,10 +5,9 @@ This repository is the shared source for Claude, Copilot, and ChatGPT. Public li
 ## Build the package
 
 ```bash
-npm install
-npm test
-npm run validate
-npm run package:openai
+node --test scripts/lib/*.test.mjs
+node scripts/validate-plugin.mjs
+node scripts/package-openai-plugin.mjs
 ```
 
 Artifact: `dist/bid-manager-skills-openai.zip` (root contains `plugin.json`, `mcp.json`, `assets/`, `skills/`, `LICENSE`).
