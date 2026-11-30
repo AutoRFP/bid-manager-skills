@@ -10,14 +10,64 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # The Claude directory refuses scripts, programs, package-manager files, and
+      # non-icon SVGs from unverified organizations. Keep the repo to Markdown,
+      # text, JSON, YAML, and images, plus the plugin icon, LICENSE, and .gitignore.
+      - name: Only directory-allowed files
+        run: |
+          bad=$(git ls-files \
+            | grep -vE '\.(md|txt|json|ya?ml|png|jpe?g|gif|webp|ico)$' \
+            | grep -vxE '\.claude-plugin/icon\.svg|LICENSE|\.gitignore' || true)
+          pkg=$(git ls-files | grep -iE '(^|/)(package(-lock)?\.json|requirements[^/]*\.txt|pnpm-[^/]*\.yaml|yarn\.lock|node_modules/.*)$' || true)
+          shebang=$(git ls-files -z | xargs -0 -I{} sh -c 'head -c 2 "{}" | grep -q "#!" && echo "{}"' || true)
+          if [ -n "$bad$pkg$shebang" ]; then
+            echo "Files the Claude directory refuses from unverified organizations:"
+            printf '%s\n' $bad $pkg $shebang
+            exit 1
+          fi
+
+      - name: Versions and MCP URLs match across manifests
+        run: |
+          version=$(jq -r .version plugin.json)
+          for check in \
+            ".claude-plugin/plugin.json|.version" \
+            ".claude-plugin/marketplace.json|.plugins[0].version" \
+            ".github/plugin/marketplace.json|.plugins[0].version" \
+            ".agents/plugins/marketplace.json|.plugins[0].version"; do
+            file=${check%%|*}; query=${check#*|}
+            actual=$(jq -r "$query" "$file")
+            if [ "$actual" != "$version" ]; then
+              echo "$file version is $actual; plugin.json is $version"
+              exit 1
+            fi
+          done
+          url=https://api.app.autorfp.ai/mcp
+          for file in .mcp.json mcp.json; do
+            actual=$(jq -r '.mcpServers["autorfp-ai"].url' "$file")
+            if [ "$actual" != "$url" ]; then
+              echo "$file MCP URL is $actual; expected $url"
+              exit 1
+            fi
+          done
+          if jq -e '.userConfig' .claude-plugin/plugin.json > /dev/null; then
+            echo ".claude-plugin/plugin.json must not declare userConfig"
+            exit 1
+          fi
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Unit tests
-        run: node --test scripts/lib/*.test.mjs
-      - name: Validate manifests and skills
-        run: node scripts/validate-plugin.mjs
       - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code@2.1.284
-      - name: Validate the Claude plugin
-        run: node scripts/claude-validate.mjs
+        run: npm install -g @anthropic-ai/claude-code@2.1.329
+      - name: Validate the Claude plugin with directory checks
+        run: claude plugin validate . --profile directory
+
+      - name: Build the OpenAI plugin zip
+        run: |
+          mkdir -p dist
+          zip -r dist/bid-manager-skills-openai.zip plugin.json mcp.json LICENSE .claude-plugin/icon.svg skills -x '*.DS_Store'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bid-manager-skills-openai
+          path: dist/bid-manager-skills-openai.zip

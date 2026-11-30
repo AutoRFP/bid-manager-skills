@@ -168,7 +168,7 @@ Use only public or authorised material. Do not search for credentials, personal 
 
 ## Handoff
 
-The report is the handoff. Send verified claims, buyer language, and priorities to Customer Brief Research and Response Insight Enricher. Send remaining public gaps to Build Google Dork. Send supplied PDFs to PDF Insight Finder.
+The report is the handoff. Send verified claims, buyer language, and priorities to Customer Brief Research and Response Insight Enricher. Send remaining public gaps to Build Google Dork.
 
 ## Evidence rules
 
