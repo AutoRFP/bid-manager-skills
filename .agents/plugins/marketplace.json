@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "bid-manager-skills",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "source": {
         "source": "url",
         "url": "https://github.com/AutoRFP/bid-manager-skills"

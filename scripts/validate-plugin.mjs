@@ -2,8 +2,8 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parse as parseYaml } from 'yaml';
 
+import { readFrontmatter } from './lib/frontmatter.mjs';
 import {
   combinedSkillIdentityLength,
   skillBodyAfterFrontmatter,
@@ -26,7 +26,23 @@ const claudeMcp = readJson(join(repoRoot, '.mcp.json'));
 const agentMcp = readJson(join(repoRoot, 'mcp.json'));
 const copilotMarketplace = readJson(join(repoRoot, '.github/plugin/marketplace.json'));
 const agentsMarketplace = readJson(join(repoRoot, '.agents/plugins/marketplace.json'));
-const config = readJson(join(repoRoot, 'scripts/sync-config.json'));
+
+// Skills that ship in the separate AutoRFP MCP plugin and must not ship here.
+const deniedSkills = [
+  'rfp-shredder',
+  'rfp-contradiction-checker',
+  'rfp-contradiction-checker-agent-skill',
+  'executive-summary-generator',
+  'rfp-executive-summary-generator',
+  'rfp-executive-summary-generator-agent-skill',
+];
+
+// The Claude directory refuses plugins that carry npm manifests (lockfile installs).
+for (const manifest of ['package.json', 'package-lock.json']) {
+  if (existsSync(join(repoRoot, manifest))) {
+    fail(`plugin must not ship ${manifest}; keep repo scripts dependency-free`);
+  }
+}
 
 if (plugin.name !== 'bid-manager-skills') fail('Claude plugin name must be bid-manager-skills');
 if (plugin.displayName !== 'Bid Manager Skills') fail('Claude plugin displayName must be Bid Manager Skills');
@@ -109,7 +125,7 @@ for (const name of requiredSkills) {
   if (!skillDirs.includes(name)) fail(`missing required skill ${name}`);
 }
 
-for (const denied of config.denyPackageIds) {
+for (const denied of deniedSkills) {
   if (skillDirs.includes(denied)) fail(`denied skill folder is present: ${denied}`);
 }
 
@@ -122,12 +138,18 @@ for (const name of skillDirs) {
     continue;
   }
   const source = readFileSync(skillPath, 'utf8');
-  const match = source.match(/^---\s*\n([\s\S]*?)\n---/);
-  if (!match) {
+  let frontmatter;
+  try {
+    frontmatter = readFrontmatter(source);
+  } catch (error) {
+    fail(`${name} SKILL.md frontmatter could not be read: ${error.message}`);
+    continue;
+  }
+  if (!frontmatter) {
     fail(`${name} SKILL.md is missing frontmatter`);
     continue;
   }
-  const data = parseYaml(match[1]) ?? {};
+  const { data } = frontmatter;
   if (typeof data.name !== 'string' || !kebab.test(data.name) || data.name.length > 64) {
     fail(`${name} has an invalid skill name`);
   }
