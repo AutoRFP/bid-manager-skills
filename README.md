@@ -32,8 +32,6 @@ Agent skills for bid and proposal teams, built by [AutoRFP.ai](https://autorfp.a
 
 **Response Insight Enricher** — Rewrite a draft answer with verified customer insight so responses sound specific to the buyer without inventing facts.
 
-**PDF Insight Finder** — Locate evidence in supplied PDFs and highlight it so writers and reviewers can cite the right passages quickly.
-
 **Build Google Dork** — Generate precise public-source Google queries when you need to find filings, announcements, or other open-web evidence efficiently.
 
 ### AutoRFP.ai workflows
@@ -100,10 +98,11 @@ Do not enable this plugin’s bundled AutoRFP MCP and the separate AutoRFP direc
 Listing uses the universal Plugins Directory shared by ChatGPT and Codex: build a ZIP, upload it in the OpenAI dashboard, connect and scan the MCP server, then submit for review. This GitHub repo is the source of truth; it is not submitted by URL alone.
 
 ```bash
-node --test scripts/lib/*.test.mjs
-node scripts/validate-plugin.mjs
-node scripts/package-openai-plugin.mjs
+mkdir -p dist
+zip -r dist/bid-manager-skills-openai.zip plugin.json mcp.json LICENSE .claude-plugin/icon.svg skills -x '*.DS_Store'
 ```
+
+CI builds the same zip on every pull request and attaches it as the `bid-manager-skills-openai` workflow artifact.
 
 See [docs/openai-submission-checklist.md](docs/openai-submission-checklist.md) for duplicate-MCP notes, domain verification, demo credentials, and release gates. MCP tool metadata and OAuth demo accounts are maintained on the production server ([AutoRFP/mcp](https://github.com/AutoRFP/mcp)).
 
@@ -112,12 +111,10 @@ See [docs/openai-submission-checklist.md](docs/openai-submission-checklist.md) f
 The public GitHub repo is the submission artifact. Validate, then a human with directory access submits the repo URL.
 
 ```bash
-node --test scripts/lib/*.test.mjs
-node scripts/validate-plugin.mjs
-claude plugin validate .
+claude plugin validate . --profile directory
 ```
 
-The repo scripts need only Node 22 or later: there is no `package.json`, lockfile, or `npm install` step. The directory rejects plugins that ship npm manifests, and `scripts/validate-plugin.mjs` fails if one comes back.
+The directory accepts scripts, programs, package-manager files, and SVGs other than the plugin icon only from Verified organizations. This repo holds only Markdown, text, JSON, YAML, the plugin icon (`.claude-plugin/icon.svg`), `LICENSE`, and `.gitignore`. Skills ship as instructions in `skills/`, with no bundled code. CI (`.github/workflows/validate.yml`) fails on any other file type, a package-manager file, or a file that starts with `#!`. It also checks that versions and MCP URLs match across the manifests, then runs the directory profile above.
 
 Submit one of these while signed in as an owner, admin, or a Console role that can manage the directory:
 

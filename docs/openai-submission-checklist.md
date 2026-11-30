@@ -5,12 +5,11 @@ This repository is the shared source for Claude, Copilot, and ChatGPT. Public li
 ## Build the package
 
 ```bash
-node --test scripts/lib/*.test.mjs
-node scripts/validate-plugin.mjs
-node scripts/package-openai-plugin.mjs
+mkdir -p dist
+zip -r dist/bid-manager-skills-openai.zip plugin.json mcp.json LICENSE .claude-plugin/icon.svg skills -x '*.DS_Store'
 ```
 
-Artifact: `dist/bid-manager-skills-openai.zip` (root contains `plugin.json`, `mcp.json`, `assets/`, `skills/`, `LICENSE`).
+Artifact: `dist/bid-manager-skills-openai.zip` (root contains `plugin.json`, `mcp.json`, `.claude-plugin/icon.svg`, `skills/`, `LICENSE`). CI builds the same zip on every pull request as the `bid-manager-skills-openai` artifact. The OpenAI `logo` and `composerIcon` point at `.claude-plugin/icon.svg`, the one icon the Claude directory accepts.
 
 ## Duplicate MCP endpoint (intentional)
 

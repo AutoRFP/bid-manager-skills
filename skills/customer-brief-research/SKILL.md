@@ -24,7 +24,7 @@ If browsing is unavailable, do not invent research findings. Produce a source pl
 
 ## Handoff
 
-Send verified claims and search terms to PDF Insight Finder; source-backed context to Response Insight Enricher; and unresolved evidence gaps to Build Google Dork.
+Send source-backed context to Response Insight Enricher and unresolved evidence gaps to Build Google Dork.
 
 ## Evidence rules
 

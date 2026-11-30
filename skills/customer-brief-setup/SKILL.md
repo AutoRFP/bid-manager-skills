@@ -26,7 +26,7 @@ For every material fact, retain its source, owner, Claim ID, and status. Mark ex
 
 ## Handoff
 
-Send the brief and open public gaps to External Research or Customer Brief Research. Send verified account context to PDF Insight Finder and Response Insight Enricher.
+Send the brief and open public gaps to External Research or Customer Brief Research. Send verified account context to Response Insight Enricher.
 
 ## Evidence rules
 
